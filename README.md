@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 리프 건축사사무소 (REAF Architects) 공식 홈페이지
 
-## Getting Started
+> **다시, 앞으로 — 공간의 다음 시간을 짓다** (`Re-imagining the After`)
 
-First, run the development server:
+공공건축 공사감독 12년 · 현장 시공 10년 경력의 **CM(건설사업관리) 전문가**, 건축사·건축시공기술사 김일호가 이끄는 **리프 건축사사무소(REAF Architects)**의 공식 웹사이트입니다.  
+네이밍 **`REAF`**는 **다시(`Re`)**와 **앞으로 · 그 이후(`After`)**의 앞글자를 결합해 지었으며, 기존 공간의 시간을 정직하게 읽고 완공 이후의 삶을 여는 건축을 지향합니다.
+
+---
+
+## 주요 페이지 및 기능
+
+| 경로 | 메뉴 | 주요 내용 |
+| :--- | :--- | :--- |
+| `/` | **Home** | 풀스크린 건축 히어로, `RE + AF` 철학, **CM 핵심 지표(22년 실무)**, 주요 공공건축 수행 실적, **시공 전·후 Before/After 비교 슬라이더**, 3대 전문 영역 & 4단계 프로세스 |
+| `/works` | **Works** | 분야별 필터 탭(`전체`, `공사감독 수행`, `공공·문화`, `리모델링·재생`, `인테리어`) + **민간 대형 건설현장 시공 이력(7건)** 아카이브 |
+| `/works/[slug]` | **Project Detail** | 건축 개요 표, `RE·현장 진단 / AF·해법`, Before/After 슬라이더, 착공~준공 공정별 현장 사진 갤러리 |
+| `/about` | **About** | 스튜디오 가치관, 대표 건축사·시공기술사 프로필, **민간 시공 이력(7건)**, **REAF CM 4대 전문 영역**, 투명한 4단계 설계·감리 협업 프로세스 |
+| `/contact` | **Contact** | CM(도면·내역서 검토)·리모델링·신축·인테리어 상담 신청 폼 및 오피스 안내 |
+
+---
+
+## 수록된 주요 실적
+
+### 1. 공공건축 공사감독 수행 실적 (5건)
+- **퇴계원읍 종합행정타운** (2020 · 착공 토공사~준공 로비 8단계 공정 사진 수록)
+- **이석영뉴미디어도서관** (2020)
+- **남양주 어린이비전센터 & 라바파크** (2015 · 시공 중/개관 후 Before/After 슬라이더)
+- **호평도서관** (2017)
+- **진접읍 주민자치센터** (2014 · 외관·대강당·태양광 항공 전경)
+
+### 2. 민간 대형 건설현장 시공 수행 이력 (7건)
+- **삼환기업(주)**: 용두동 동의보감 타워(탑다운 500억), 건대역 7호선 이설 및 능동로 상업시설(슬러리월·SPS), 대한생명 이천 물류창고(SRC), 역삼동 아르누보 오피스텔
+- **남양건설(주)**: 남양주 진접 남양휴튼(433세대), 파주 교하 남양휴튼(690세대)
+- **이수건설(주)**: 안동 태화 브라운스톤(433세대)
+
+---
+
+## 기술 스택
+
+- **Framework**: Next.js 16 (App Router, Turbopack, Cache Components)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS v4 (`Noto Serif KR`, `Noto Sans KR`, `Cormorant Garamond`)
+- **Icons**: `lucide-react`
+
+---
+
+## 로컬 실행 및 데이터 수정 방법
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # 개발 서버 실행 (http://localhost:3000)
+npm run build   # 프로덕션 빌드 검증
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **사무소 정보·연락처·대표 프로필 수정**: `src/data/site.ts`
+- **포트폴리오 프로젝트 추가 및 사진 교체**: `src/data/projects.ts` (이미지는 `public/images/projects/`에 배치)
