@@ -80,7 +80,9 @@ export function Footer() {
               </div>
               <div>
                 <dt className="text-xs text-[#8E877D]">전화</dt>
-                <dd className="mt-0.5">{siteConfig.contact.phone}</dd>
+                <dd className="mt-0.5">
+                  {siteConfig.contact.phone} (직통 · {siteConfig.contact.mobile})
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-[#8E877D]">이메일</dt>

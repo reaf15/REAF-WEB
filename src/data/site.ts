@@ -27,14 +27,14 @@ export const siteConfig = {
         "설계와 공사의 마무리는 끝이 아니라 사람이 머무는 '그 이후(After)'의 시작입니다. 축적된 현장 감각을 바탕으로 내일의 일상이 자라는 공간을 제안합니다.",
     },
   },
-  // 실제 주소·연락처로 수정해 주세요
+  // 실제 사무소 주소·연락처 정보
   contact: {
-    address: "서울특별시 성동구 연무장길 00, 3층",
+    address: "남양주시 평내로 146",
     addressDetail: "방문 상담은 사전 예약제로 운영됩니다 (수도권 및 남양주·경기권 현장 상담 가능)",
     phone: "02-000-0000",
-    mobile: "010-0000-0000",
-    email: "hello@reaf-architects.kr",
-    hours: "월 – 금  09:30 – 18:30 (주말·공휴일 사전 예약)",
+    mobile: "010-9149-4068",
+    email: "reaf15@gmail.com",
+    hours: "월 - 금 09:00 - 18:00",
     serviceArea: "서울 · 경기 수도권 및 전국 공공·민간 프로젝트",
     instagram: "https://instagram.com/reaf_architects",
     blog: "https://blog.naver.com/reaf15",
