@@ -30,6 +30,8 @@ export interface Project {
   beforeImage?: string;
   beforeLabel?: string;
   afterLabel?: string;
+  /** 시공 전·공사 과정(BEFORE) 전용 이미지 목록 */
+  beforeGallery?: string[];
   gallery: string[];
   galleryItems?: GalleryItem[];
   summary: string;

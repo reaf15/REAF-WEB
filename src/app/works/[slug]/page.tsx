@@ -239,29 +239,85 @@ export default async function ProjectDetailPage({
           </div>
         </section>
       ) : (
-        project.gallery.length > 1 && (
-          <section className="mx-auto max-w-[1380px] px-6 py-16 md:px-10 md:py-20">
-            <p className="mb-6 text-[11px] tracking-[0.22em] text-[#8E877D] uppercase">
-              SPATIAL GALLERY
-            </p>
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-              {project.gallery.map((imgSrc, idx) => (
-                <div
-                  key={`${imgSrc}-${idx}`}
-                  className="relative aspect-[4/3] w-full overflow-hidden border border-[#DDD6C9] bg-[#EFECE4]"
-                >
-                  <Image
-                    src={imgSrc}
-                    alt={`${project.title} 공간 이미지 ${idx + 1}`}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                    className="object-cover"
-                  />
+        <>
+          {/* 준공·완공(AFTER) 갤러리 섹션 */}
+          {(project.gallery.length > 1 ||
+            (project.gallery.length > 0 &&
+              Boolean(project.beforeGallery?.length))) && (
+            <section className="mx-auto max-w-[1380px] px-6 py-16 md:px-10 md:py-20">
+              <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-[11px] tracking-[0.22em] text-[#8B6B4E] uppercase">
+                    {project.beforeGallery?.length
+                      ? "AFTER · COMPLETED SPACE"
+                      : "SPATIAL GALLERY"}
+                  </p>
+                  <h2 className="mt-2 font-serif text-2xl font-medium text-[#1C1B18] break-keep">
+                    {project.beforeGallery?.length
+                      ? "준공 및 완공 갤러리"
+                      : "공간 갤러리"}
+                  </h2>
                 </div>
-              ))}
-            </div>
-          </section>
-        )
+                <p className="text-xs text-[#8E877D]">
+                  총 {project.gallery.length}장
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+                {project.gallery.map((imgSrc, idx) => (
+                  <div
+                    key={`${imgSrc}-${idx}`}
+                    className="relative aspect-[4/3] w-full overflow-hidden border border-[#DDD6C9] bg-[#EFECE4]"
+                  >
+                    <Image
+                      src={imgSrc}
+                      alt={`${project.title} 완공 이미지 ${idx + 1}`}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      className="object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 시공 전·공사 과정(BEFORE) 전용 분리 섹션 */}
+          {project.beforeGallery && project.beforeGallery.length > 0 && (
+            <section className="border-t border-[#DDD6C9] bg-[#EFECE4]/55">
+              <div className="mx-auto max-w-[1380px] px-6 py-16 md:px-10 md:py-20">
+                <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="text-[11px] tracking-[0.22em] text-[#8E877D] uppercase">
+                      BEFORE · EXISTING & CONSTRUCTION
+                    </p>
+                    <h2 className="mt-2 font-serif text-2xl font-medium text-[#1C1B18] break-keep">
+                      시공 전 및 공사 과정 기록
+                    </h2>
+                  </div>
+                  <p className="text-xs text-[#8E877D]">
+                    총 {project.beforeGallery.length}장
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+                  {project.beforeGallery.map((imgSrc, idx) => (
+                    <div
+                      key={`before-${imgSrc}-${idx}`}
+                      className="relative aspect-[4/3] w-full overflow-hidden border border-[#DDD6C9] bg-[#E6E0D4]"
+                    >
+                      <Image
+                        src={imgSrc}
+                        alt={`${project.title} 시공 전·과정 이미지 ${idx + 1}`}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 50vw"
+                        className="object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+        </>
       )}
 
       {/* Previous / Next Project Navigation */}

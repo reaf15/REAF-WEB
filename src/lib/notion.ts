@@ -142,6 +142,38 @@ function extractImages(
 }
 
 /**
+ * "1-21, 31-34" 또는 "1, 5, 9" 형태의 1-based 순번/구간 문자열을 0-based 인덱스 Set으로 파싱합니다.
+ */
+function parseIndexRanges(rangeText: string, maxLength: number): Set<number> {
+  const result = new Set<number>();
+  if (!rangeText.trim() || maxLength <= 0) return result;
+
+  const tokens = rangeText
+    .split(/[,;\n]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  for (const token of tokens) {
+    const rangeMatch = token.match(/^(\d+)\s*[-~]\s*(\d+)$/);
+    if (rangeMatch) {
+      const start = Math.max(1, Number(rangeMatch[1]));
+      const end = Math.min(maxLength, Number(rangeMatch[2]));
+      for (let i = start; i <= end; i += 1) {
+        result.add(i - 1);
+      }
+      continue;
+    }
+
+    const single = Number(token);
+    if (Number.isInteger(single) && single >= 1 && single <= maxLength) {
+      result.add(single - 1);
+    }
+  }
+
+  return result;
+}
+
+/**
  * 여러 가능한 속성 이름 중 존재하는 첫 번째 속성을 반환하는 헬퍼 함수
  */
 function pickProp(
@@ -219,7 +251,7 @@ async function mapNotionPageToProject(
     ? extractImages(beforeEntry.prop, pageId, beforeEntry.name)
     : [];
 
-  // 구글포토앨범 URL 속성 및 대표이미지/갤러리 칸에 링크로 붙여넣은 구글 포토 주소 수집
+  // 구글포토앨범 / 비포앨범 URL 속성 및 Files 칸에 링크로 붙여넣은 구글 포토 주소 수집
   const albumPropUrl = extractUrl(
     pickProp(properties, [
       "구글포토앨범",
@@ -228,11 +260,21 @@ async function mapNotionPageToProject(
       "googlePhotosAlbum",
     ])?.prop
   );
+  const beforeAlbumPropUrl = extractUrl(
+    pickProp(properties, [
+      "비포앨범",
+      "비포구글포토앨범",
+      "beforeAlbum",
+    ])?.prop
+  );
   const coverGoogleLinks = coverEntry
     ? extractGooglePhotosLinksFromFiles(coverEntry.prop)
     : [];
   const galleryEmbeddedGoogleLinks = galleryEntry
     ? extractGooglePhotosLinksFromFiles(galleryEntry.prop)
+    : [];
+  const beforeEmbeddedGoogleLinks = beforeEntry
+    ? extractGooglePhotosLinksFromFiles(beforeEntry.prop)
     : [];
 
   const galleryGoogleLinks = Array.from(
@@ -242,32 +284,66 @@ async function mapNotionPageToProject(
       )
     )
   );
+  const beforeGoogleLinks = Array.from(
+    new Set(
+      [beforeAlbumPropUrl, ...beforeEmbeddedGoogleLinks].filter((url) =>
+        isGooglePhotosShareUrl(url)
+      )
+    )
+  );
 
   // 구글 포토 공유 앨범에서 고해상도 이미지 목록을 병렬로 추출
-  const [coverAlbumLists, galleryAlbumLists] = await Promise.all([
-    Promise.all(
-      coverGoogleLinks.map((url) => fetchGooglePhotosAlbumImages(url))
-    ),
-    Promise.all(
-      galleryGoogleLinks.map((url) => fetchGooglePhotosAlbumImages(url))
-    ),
-  ]);
+  const [coverAlbumLists, galleryAlbumLists, beforeAlbumLists] =
+    await Promise.all([
+      Promise.all(
+        coverGoogleLinks.map((url) => fetchGooglePhotosAlbumImages(url))
+      ),
+      Promise.all(
+        galleryGoogleLinks.map((url) => fetchGooglePhotosAlbumImages(url))
+      ),
+      Promise.all(
+        beforeGoogleLinks.map((url) => fetchGooglePhotosAlbumImages(url))
+      ),
+    ]);
 
   const coverAlbumImages = coverAlbumLists.flat();
   const albumImages = galleryAlbumLists.flat();
+  const beforeAlbumImages = beforeAlbumLists.flat();
 
   // 노션에 아직 사진을 올리지 않은 기존 프로젝트는 로컬 정적 이미지를 그대로 유지
   const localMatch = fallbackProjects.find((p) => p.slug === slug);
 
-  const combinedGallery = Array.from(
+  // 전체 갤러리 풀에서 '비포순번'이 지정된 경우 BEFORE와 AFTER(완공) 이미지를 분리
+  const rawGalleryPool = Array.from(
     new Set([
       ...galleryImages,
       ...albumImages,
       ...(coverAlbumImages.length > 1 ? coverAlbumImages : []),
     ])
   );
+  const beforeRangeText = extractText(
+    pickProp(properties, ["비포순번", "비포구간", "beforeIndices"])?.prop
+  );
+  const beforeIndexSet = parseIndexRanges(
+    beforeRangeText,
+    rawGalleryPool.length
+  );
 
-  // 노션에 '대표이미지순번'(1부터 시작)이 지정되어 있으면 갤러리/구글포토 앨범의 해당 순번 사진을 대표이미지로 사용
+  const splitBeforeImages: string[] = [];
+  const afterGalleryPool: string[] = [];
+  rawGalleryPool.forEach((imgUrl, idx) => {
+    if (beforeIndexSet.has(idx)) {
+      splitBeforeImages.push(imgUrl);
+    } else {
+      afterGalleryPool.push(imgUrl);
+    }
+  });
+
+  const beforeGallery = Array.from(
+    new Set([...beforeImages, ...beforeAlbumImages, ...splitBeforeImages])
+  );
+
+  // 노션에 '대표이미지순번'(1부터 시작)이 지정되어 있으면 완공(AFTER) 갤러리의 해당 순번 사진을 대표이미지로 사용
   const coverIndexRaw = Number(
     extractText(
       pickProp(properties, ["대표이미지순번", "대표순번", "coverIndex"])?.prop
@@ -275,21 +351,26 @@ async function mapNotionPageToProject(
   );
   const preferredGalleryCover =
     Number.isInteger(coverIndexRaw) && coverIndexRaw >= 1
-      ? combinedGallery[coverIndexRaw - 1]
+      ? afterGalleryPool[coverIndexRaw - 1]
       : undefined;
 
   const coverImage =
     coverImages[0] ??
     preferredGalleryCover ??
+    afterGalleryPool[0] ??
     coverAlbumImages[0] ??
-    albumImages[0] ??
-    galleryImages[0] ??
     localMatch?.coverImage ??
     "/images/projects/hero-main.jpg";
 
+  const beforeImage =
+    beforeImages[0] ??
+    beforeAlbumImages[0] ??
+    splitBeforeImages[0] ??
+    localMatch?.beforeImage;
+
   const gallery =
-    combinedGallery.length > 0
-      ? combinedGallery
+    afterGalleryPool.length > 0
+      ? afterGalleryPool
       : coverImages.length > 0 || coverAlbumImages.length > 0
         ? [coverImage]
         : localMatch?.gallery ?? [coverImage];
@@ -316,12 +397,16 @@ async function mapNotionPageToProject(
       false
     ),
     coverImage,
-    beforeImage: beforeImages[0] ?? localMatch?.beforeImage,
-    beforeLabel: localMatch?.beforeLabel,
-    afterLabel: localMatch?.afterLabel,
+    beforeImage,
+    beforeLabel:
+      localMatch?.beforeLabel ??
+      (beforeImage ? "BEFORE · 시공 전 / 공사 중" : undefined),
+    afterLabel:
+      localMatch?.afterLabel ?? (beforeImage ? "AFTER · 준공 완료" : undefined),
+    beforeGallery: beforeGallery.length > 0 ? beforeGallery : undefined,
     gallery,
     galleryItems:
-      combinedGallery.length > 0 ? undefined : localMatch?.galleryItems,
+      rawGalleryPool.length > 0 ? undefined : localMatch?.galleryItems,
     summary: extractText(pickProp(properties, ["요약", "summary"])?.prop) || "",
     beforeNote:
       extractText(pickProp(properties, ["과제", "현장과제", "beforeNote"])?.prop) ||
