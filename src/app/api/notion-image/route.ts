@@ -1,11 +1,58 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 
 const NOTION_API_BASE = "https://api.notion.com/v1";
 const NOTION_VERSION = "2022-06-28";
 
 /**
- * 노션에 직접 업로드된 이미지(S3 서명 URL)가 1시간 후 만료되는 문제를 해결하기 위한 프록시 라우트.
- * 요청 시점에 노션 API에서 최신 임시 URL을 조회해 이미지 바이너리를 그대로 스트리밍합니다.
+ * 외부 이미지나 공유 링크를 불러오지 못했을 때 Next.js <Image> 엑박을 막기 위한 기본 폴백 이미지를 반환합니다.
+ */
+async function serveFallbackImage() {
+  try {
+    const fallbackPath = path.join(
+      process.cwd(),
+      "public",
+      "images",
+      "projects",
+      "hero-main.jpg"
+    );
+    const buffer = await readFile(fallbackPath);
+    return new NextResponse(buffer, {
+      status: 200,
+      headers: {
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "public, max-age=300",
+      },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "기본 이미지를 불러올 수 없습니다." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * 구글 포토 등 공유 웹페이지 HTML에서 og:image 메타 태그의 실제 이미지 URL을 추출합니다.
+ */
+function extractOgImageUrl(html: string): string | null {
+  const match =
+    html.match(
+      /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i
+    ) ??
+    html.match(
+      /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i
+    );
+
+  if (!match?.[1]) return null;
+  return match[1].replaceAll("&amp;", "&");
+}
+
+/**
+ * 노션 이미지 프록시 라우트
+ * - 노션 직접 업로드 파일(S3 서명 URL)의 1시간 만료 문제를 방지합니다.
+ * - 구글 포토 공유 링크(text/html)가 들어온 경우 og:image를 추출해 실제 이미지로 제공합니다.
  */
 export async function GET(request: NextRequest) {
   const token = process.env.NOTION_TOKEN;
@@ -29,7 +76,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // 1. 노션 페이지 최신 정보 조회 (임시 S3 URL 갱신)
+    // 1. 노션 페이지 최신 정보 조회 (임시 S3 URL 또는 외부 링크 확인)
     const pageResponse = await fetch(`${NOTION_API_BASE}/pages/${pageId}`, {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -73,17 +120,28 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 2. 실제 이미지 데이터를 받아 클라이언트로 전달 (약 50분간 CDN/브라우저 캐시)
-    const imageResponse = await fetch(imageUrl);
-    if (!imageResponse.ok || !imageResponse.body) {
-      return NextResponse.json(
-        { error: "이미지 파일을 가져오는 데 실패했습니다." },
-        { status: 502 }
-      );
+    // 2. 대상 URL 요청 (직접 이미지 또는 HTML 공유 페이지 판별)
+    const fetchHeaders = { "User-Agent": "Mozilla/5.0 (compatible; REAFBot/1.0)" };
+    let imageResponse = await fetch(imageUrl, { headers: fetchHeaders });
+    let contentType = imageResponse.headers.get("content-type") ?? "";
+
+    // 구글 포토 등 HTML 웹페이지가 응답된 경우 og:image 실제 사진 주소를 추출해 재요청
+    if (imageResponse.ok && contentType.includes("text/html")) {
+      const html = await imageResponse.text();
+      const ogImageUrl = extractOgImageUrl(html);
+      if (ogImageUrl) {
+        imageResponse = await fetch(ogImageUrl, { headers: fetchHeaders });
+        contentType = imageResponse.headers.get("content-type") ?? "";
+      }
     }
 
-    const contentType =
-      imageResponse.headers.get("content-type") ?? "image/jpeg";
+    if (
+      !imageResponse.ok ||
+      !imageResponse.body ||
+      !contentType.startsWith("image/")
+    ) {
+      return serveFallbackImage();
+    }
 
     return new NextResponse(imageResponse.body, {
       status: 200,
@@ -94,9 +152,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("[Notion Image Proxy] 오류:", error);
-    return NextResponse.json(
-      { error: "이미지 프록시 처리 중 오류가 발생했습니다." },
-      { status: 500 }
-    );
+    return serveFallbackImage();
   }
 }

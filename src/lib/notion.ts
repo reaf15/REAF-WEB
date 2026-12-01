@@ -69,8 +69,8 @@ function extractCheckbox(
 
 /**
  * Notion Files & Media 속성에서 이미지 URL 목록을 추출하는 헬퍼 함수
- * - 외부 URL(external)은 그대로 반환
- * - 노션 직접 업로드 파일(file)은 S3 서명 URL 만료를 방지하기 위해 /api/notion-image 프록시 경로로 변환
+ * - 노션 직접 업로드 파일(file)의 S3 서명 URL 만료 방지 및 구글 포토 등 외부 공유 페이지(external)의 실제 이미지 추출을 위해
+ *   모두 /api/notion-image 프록시 경로로 변환합니다.
  */
 function extractImages(
   prop: Record<string, unknown> | undefined,
@@ -83,12 +83,7 @@ function extractImages(
 
   return prop.files
     .map((fileItem: Record<string, unknown>, index: number) => {
-      if (fileItem.type === "external") {
-        const external = fileItem.external as { url?: string } | undefined;
-        return external?.url ?? "";
-      }
-      if (fileItem.type === "file") {
-        // 노션 내부 업로드 파일은 만료 없는 프록시 API 경로를 통해 제공
+      if (fileItem.type === "external" || fileItem.type === "file") {
         return `/api/notion-image?pageId=${encodeURIComponent(
           pageId
         )}&prop=${encodeURIComponent(propName)}&index=${index}`;
