@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { projects } from "@/data/projects";
+import { getProjects } from "@/lib/notion";
 import {
   cmHighlights,
   designProcess,
@@ -10,7 +10,8 @@ import {
 } from "@/data/site";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const projects = await getProjects();
   const featuredProjects = projects.filter((p) => p.featured).slice(0, 4);
   const showcaseProject =
     projects.find((p) => p.slug === "namyangju-children-vision-center") ??

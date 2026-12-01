@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { projects } from "@/data/projects";
+import { getProjects } from "@/lib/notion";
 import { WorksGallery } from "@/components/WorksGallery";
 import { FieldCareerArchive } from "@/components/FieldCareerArchive";
 
@@ -9,7 +9,8 @@ export const metadata: Metadata = {
     "리프 건축사사무소의 공공건축 공사감독 실적, 리모델링·재생 건축 포트폴리오 및 민간 대형 건설현장 시공 이력입니다.",
 };
 
-export default function WorksPage() {
+export default async function WorksPage() {
+  const projects = await getProjects();
   return (
     <div className="bg-[#F7F4EE] text-[#1C1B18]">
       <section className="border-b border-[#DDD6C9]">

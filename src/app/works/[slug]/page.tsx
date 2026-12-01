@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { getProjectBySlug, projects } from "@/data/projects";
+import { getProjectBySlugFromNotion, getProjects } from "@/lib/notion";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 
 interface ProjectDetailPageProps {
@@ -11,6 +11,7 @@ interface ProjectDetailPageProps {
 }
 
 export async function generateStaticParams() {
+  const projects = await getProjects();
   return projects.map((project) => ({
     slug: project.slug,
   }));
@@ -20,7 +21,7 @@ export async function generateMetadata({
   params,
 }: ProjectDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = await getProjectBySlugFromNotion(slug);
 
   if (!project) {
     return {
@@ -38,7 +39,8 @@ export default async function ProjectDetailPage({
   params,
 }: ProjectDetailPageProps) {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const projects = await getProjects();
+  const project = projects.find((p) => p.slug === slug);
 
   if (!project) {
     notFound();

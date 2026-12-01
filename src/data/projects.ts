@@ -183,26 +183,26 @@ export const projects: Project[] = [
   {
     slug: "hopyeong-library",
     number: "04",
-    title: "호평도서관",
-    englishTitle: "HOPYEONG PUBLIC LIBRARY",
+    title: "해피누리 노인복지관",
+    englishTitle: "HAPPYNURI SENIOR WELFARE CENTER",
     category: "공공·문화",
     recordType: "공사감독 수행",
     year: "2017",
     location: "경기도 남양주시 호평동 천마산로 67",
     area: "연면적 1,907㎡ (대지 788㎡)",
     scale: "지하 1층, 지상 4층",
-    program: "공공도서관 (유아·어린이자료실 · 일반열람실 · 문화강연실)",
-    scope: "발주처 공사감독 · 경사지 절토부 옹벽 연계 및 친환경 도서관 시공 관리",
+    program: "노인복지관 (여가·복지·건강증진 시설)",
+    scope: "발주처 공사감독 · 경사지 절토부 옹벽 연계 및 친환경 복지시설 시공 관리",
     materials: "적벽돌 치장 마감, 우드 톤 복합패널, 커튼월, 옥상 태양광 설비",
     featured: true,
     coverImage: "/images/projects/real/hopyeong-library.jpg",
     gallery: ["/images/projects/real/hopyeong-library.jpg"],
     summary:
-      "천마산 자락의 급경사 대지 조건을 극복하고 옹벽과 자연스럽게 어우러지도록 지은 지역 공공도서관. 적벽돌과 목재 톤 외장재, 옥상 태양광 설비가 조화를 이루는 건축 공정을 직접 감독했습니다.",
+      "천마산 자락의 급경사 대지 조건을 극복하고 옹벽과 자연스럽게 어우러지도록 지은 노인복지관. 적벽돌과 목재 톤 외장재, 옥상 태양광 설비가 조화를 이루는 건축 공정을 직접 감독했습니다.",
     beforeNote:
       "대지 배면과 측면이 급경사 산지와 맞닿아 있어 흙막이·절토부 옹벽 안정성과 배수로 확보가 필수적이었으며, 협소한 788㎡ 부지 내 자재 반입과 공정 동선 관리가 매우 중요했습니다.",
     afterNote:
-      "배면 옹벽 방수·배수 처리와 외단열·적벽돌 마감 품질을 꼼꼼히 검수하고, 도로변 필로티 주차 동선과 옥상 신재생에너지(태양광) 설비까지 안정적으로 마무리해 지역 주민의 사랑받는 서재로 완공했습니다.",
+      "배면 옹벽 방수·배수 처리와 외단열·적벽돌 마감 품질을 꼼꼼히 검수하고, 도로변 필로티 주차 동선과 옥상 신재생에너지(태양광) 설비까지 안정적으로 마무리해 어르신들이 편리하게 이용할 수 있는 복지 공간으로 완공했습니다.",
   },
   {
     slug: "jinjeop-community-center",
