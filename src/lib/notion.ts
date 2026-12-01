@@ -175,9 +175,20 @@ function mapNotionPageToProject(
     ? extractImages(beforeEntry.prop, pageId, beforeEntry.name)
     : [];
 
+  // 노션에 아직 사진을 올리지 않은 기존 프로젝트는 로컬 정적 이미지를 그대로 유지
+  const localMatch = fallbackProjects.find((p) => p.slug === slug);
+
   const coverImage =
-    coverImages[0] ?? galleryImages[0] ?? "/images/projects/hero-main.jpg";
-  const gallery = galleryImages.length > 0 ? galleryImages : [coverImage];
+    coverImages[0] ??
+    galleryImages[0] ??
+    localMatch?.coverImage ??
+    "/images/projects/hero-main.jpg";
+  const gallery =
+    galleryImages.length > 0
+      ? galleryImages
+      : coverImages.length > 0
+        ? [coverImage]
+        : localMatch?.gallery ?? [coverImage];
 
   return {
     slug,
@@ -201,8 +212,11 @@ function mapNotionPageToProject(
       false
     ),
     coverImage,
-    beforeImage: beforeImages[0],
+    beforeImage: beforeImages[0] ?? localMatch?.beforeImage,
+    beforeLabel: localMatch?.beforeLabel,
+    afterLabel: localMatch?.afterLabel,
     gallery,
+    galleryItems: galleryImages.length > 0 ? undefined : localMatch?.galleryItems,
     summary: extractText(pickProp(properties, ["요약", "summary"])?.prop) || "",
     beforeNote:
       extractText(pickProp(properties, ["과제", "현장과제", "beforeNote"])?.prop) ||
