@@ -4,6 +4,10 @@ import {
   type ProjectCategory,
   type ProjectRecordType,
 } from "@/data/projects";
+import {
+  fetchGooglePhotosAlbumImages,
+  isGooglePhotosShareUrl,
+} from "@/lib/google-photos";
 
 /**
  * Notion REST API 설정 상수
@@ -68,9 +72,43 @@ function extractCheckbox(
 }
 
 /**
+ * Notion URL 또는 텍스트 속성에서 링크 문자열을 추출하는 헬퍼 함수
+ */
+function extractUrl(prop: Record<string, unknown> | undefined): string {
+  if (!prop || typeof prop !== "object") return "";
+  if (prop.type === "url") {
+    return typeof prop.url === "string" ? prop.url.trim() : "";
+  }
+  return extractText(prop);
+}
+
+/**
+ * Notion Files & Media 속성 안에 임베드된 구글 포토 공유 링크들을 추출하는 헬퍼 함수
+ */
+function extractGooglePhotosLinksFromFiles(
+  prop: Record<string, unknown> | undefined
+): string[] {
+  if (!prop || prop.type !== "files" || !Array.isArray(prop.files)) {
+    return [];
+  }
+
+  return prop.files
+    .map((fileItem: Record<string, unknown>) => {
+      if (fileItem.type === "external") {
+        const external = fileItem.external as { url?: string } | undefined;
+        const url = external?.url?.trim() ?? "";
+        return isGooglePhotosShareUrl(url) ? url : "";
+      }
+      return "";
+    })
+    .filter(Boolean);
+}
+
+/**
  * Notion Files & Media 속성에서 이미지 URL 목록을 추출하는 헬퍼 함수
- * - 노션 직접 업로드 파일(file)의 S3 서명 URL 만료 방지 및 구글 포토 등 외부 공유 페이지(external)의 실제 이미지 추출을 위해
+ * - 노션 직접 업로드 파일(file)의 S3 서명 URL 만료 방지 및 일반 외부 이미지(external)를
  *   모두 /api/notion-image 프록시 경로로 변환합니다.
+ * - 구글 포토 공유 링크는 별도 앨범 추출기로 처리하므로 여기서는 제외합니다.
  */
 function extractImages(
   prop: Record<string, unknown> | undefined,
@@ -83,7 +121,17 @@ function extractImages(
 
   return prop.files
     .map((fileItem: Record<string, unknown>, index: number) => {
-      if (fileItem.type === "external" || fileItem.type === "file") {
+      if (fileItem.type === "external") {
+        const external = fileItem.external as { url?: string } | undefined;
+        const url = external?.url?.trim() ?? "";
+        if (isGooglePhotosShareUrl(url)) {
+          return "";
+        }
+        return `/api/notion-image?pageId=${encodeURIComponent(
+          pageId
+        )}&prop=${encodeURIComponent(propName)}&index=${index}`;
+      }
+      if (fileItem.type === "file") {
         return `/api/notion-image?pageId=${encodeURIComponent(
           pageId
         )}&prop=${encodeURIComponent(propName)}&index=${index}`;
@@ -109,12 +157,13 @@ function pickProp(
 }
 
 /**
- * Notion 페이지 객체 1건을 웹사이트의 Project 타입으로 변환
+ * Notion 페이지 객체 1건을 웹사이트의 Project 타입으로 비동기 변환
+ * (구글 포토 공유 앨범 링크가 연결된 경우 앨범 내 모든 이미지를 함께 조회합니다)
  */
-function mapNotionPageToProject(
+async function mapNotionPageToProject(
   page: Record<string, unknown>,
   index: number
-): Project | null {
+): Promise<Project | null> {
   const pageId = String(page.id ?? "");
   const properties = (page.properties ?? {}) as Record<
     string,
@@ -170,18 +219,66 @@ function mapNotionPageToProject(
     ? extractImages(beforeEntry.prop, pageId, beforeEntry.name)
     : [];
 
+  // 구글포토앨범 URL 속성 및 대표이미지/갤러리 칸에 링크로 붙여넣은 구글 포토 주소 수집
+  const albumPropUrl = extractUrl(
+    pickProp(properties, [
+      "구글포토앨범",
+      "포토앨범",
+      "앨범링크",
+      "googlePhotosAlbum",
+    ])?.prop
+  );
+  const coverGoogleLinks = coverEntry
+    ? extractGooglePhotosLinksFromFiles(coverEntry.prop)
+    : [];
+  const galleryEmbeddedGoogleLinks = galleryEntry
+    ? extractGooglePhotosLinksFromFiles(galleryEntry.prop)
+    : [];
+
+  const galleryGoogleLinks = Array.from(
+    new Set(
+      [albumPropUrl, ...galleryEmbeddedGoogleLinks].filter((url) =>
+        isGooglePhotosShareUrl(url)
+      )
+    )
+  );
+
+  // 구글 포토 공유 앨범에서 고해상도 이미지 목록을 병렬로 추출
+  const [coverAlbumLists, galleryAlbumLists] = await Promise.all([
+    Promise.all(
+      coverGoogleLinks.map((url) => fetchGooglePhotosAlbumImages(url))
+    ),
+    Promise.all(
+      galleryGoogleLinks.map((url) => fetchGooglePhotosAlbumImages(url))
+    ),
+  ]);
+
+  const coverAlbumImages = coverAlbumLists.flat();
+  const albumImages = galleryAlbumLists.flat();
+
   // 노션에 아직 사진을 올리지 않은 기존 프로젝트는 로컬 정적 이미지를 그대로 유지
   const localMatch = fallbackProjects.find((p) => p.slug === slug);
 
   const coverImage =
     coverImages[0] ??
+    coverAlbumImages[0] ??
+    albumImages[0] ??
     galleryImages[0] ??
     localMatch?.coverImage ??
     "/images/projects/hero-main.jpg";
+
+  const combinedGallery = Array.from(
+    new Set([
+      ...galleryImages,
+      ...albumImages,
+      ...(coverAlbumImages.length > 1 ? coverAlbumImages : []),
+    ])
+  );
+
   const gallery =
-    galleryImages.length > 0
-      ? galleryImages
-      : coverImages.length > 0
+    combinedGallery.length > 0
+      ? combinedGallery
+      : coverImages.length > 0 || coverAlbumImages.length > 0
         ? [coverImage]
         : localMatch?.gallery ?? [coverImage];
 
@@ -211,7 +308,8 @@ function mapNotionPageToProject(
     beforeLabel: localMatch?.beforeLabel,
     afterLabel: localMatch?.afterLabel,
     gallery,
-    galleryItems: galleryImages.length > 0 ? undefined : localMatch?.galleryItems,
+    galleryItems:
+      combinedGallery.length > 0 ? undefined : localMatch?.galleryItems,
     summary: extractText(pickProp(properties, ["요약", "summary"])?.prop) || "",
     beforeNote:
       extractText(pickProp(properties, ["과제", "현장과제", "beforeNote"])?.prop) ||
@@ -264,9 +362,10 @@ export async function getProjects(): Promise<Project[]> {
     };
     const results = data.results ?? [];
 
-    const mapped = results
-      .map((page, idx) => mapNotionPageToProject(page, idx))
-      .filter((item): item is Project => item !== null);
+    const resolved = await Promise.all(
+      results.map((page, idx) => mapNotionPageToProject(page, idx))
+    );
+    const mapped = resolved.filter((item): item is Project => item !== null);
 
     // 노션 DB가 비어 있으면 기존 데이터 유지
     return mapped.length > 0 ? mapped : fallbackProjects;
