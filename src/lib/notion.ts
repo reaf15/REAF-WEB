@@ -259,14 +259,6 @@ async function mapNotionPageToProject(
   // 노션에 아직 사진을 올리지 않은 기존 프로젝트는 로컬 정적 이미지를 그대로 유지
   const localMatch = fallbackProjects.find((p) => p.slug === slug);
 
-  const coverImage =
-    coverImages[0] ??
-    coverAlbumImages[0] ??
-    albumImages[0] ??
-    galleryImages[0] ??
-    localMatch?.coverImage ??
-    "/images/projects/hero-main.jpg";
-
   const combinedGallery = Array.from(
     new Set([
       ...galleryImages,
@@ -274,6 +266,26 @@ async function mapNotionPageToProject(
       ...(coverAlbumImages.length > 1 ? coverAlbumImages : []),
     ])
   );
+
+  // 노션에 '대표이미지순번'(1부터 시작)이 지정되어 있으면 갤러리/구글포토 앨범의 해당 순번 사진을 대표이미지로 사용
+  const coverIndexRaw = Number(
+    extractText(
+      pickProp(properties, ["대표이미지순번", "대표순번", "coverIndex"])?.prop
+    )
+  );
+  const preferredGalleryCover =
+    Number.isInteger(coverIndexRaw) && coverIndexRaw >= 1
+      ? combinedGallery[coverIndexRaw - 1]
+      : undefined;
+
+  const coverImage =
+    coverImages[0] ??
+    preferredGalleryCover ??
+    coverAlbumImages[0] ??
+    albumImages[0] ??
+    galleryImages[0] ??
+    localMatch?.coverImage ??
+    "/images/projects/hero-main.jpg";
 
   const gallery =
     combinedGallery.length > 0
