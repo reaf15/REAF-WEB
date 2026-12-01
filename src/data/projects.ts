@@ -303,6 +303,74 @@ export const projects: Project[] = [
     afterNote:
       "천장고를 최대한 확보하고 공간의 동선을 하나로 통합했습니다. 과한 장식 대신 촉각적인 회벽 마감과 맞춤형 오크 수납장만을 두어, 시간대별로 변하는 빛의 각도가 공간의 표정을 완성합니다.",
   },
+  // 와부체육문화센터 수영장 천장·공조설비 및 부대시설 리모델링 (공사감독 수행)
+  {
+    slug: "wabu-sports-center-remodeling",
+    number: "08",
+    title: "와부체육문화센터 리모델링",
+    englishTitle: "WABU SPORTS & CULTURE CENTER REMODELING",
+    category: "리모델링·재생",
+    recordType: "공사감독 수행",
+    year: "2026",
+    location: "경기도 남양주시 와부읍 월문천로 51",
+    area: "연면적 약 4,269㎡ (1층 수영장 및 부대시설)",
+    scale: "지하 1층, 지상 3층",
+    program: "공공 실내수영장 · 체온유지실(사우나) · 공조·설비 리모델링",
+    scope:
+      "발주처 공사감독 · 수영장 노후 천장재 전면 교체·공조설비 개선 및 부대시설 보수",
+    materials:
+      "입체 격자형 흡음·결로방지 수영장 천장재, 공조 덕트·보온 배관, LED 조명, 편백 목재",
+    featured: false,
+    coverImage: "/images/projects/real/wabu-04-pool-after-1.jpg",
+    beforeImage: "/images/projects/real/wabu-03-scaffolding.jpg",
+    beforeLabel: "시공 중 · 시스템비계 및 천장 교체",
+    afterLabel: "준공 · 수영장 리모델링 완료",
+    gallery: [
+      "/images/projects/real/wabu-04-pool-after-1.jpg",
+      "/images/projects/real/wabu-05-pool-after-2.jpg",
+      "/images/projects/real/wabu-06-pool-deck.jpg",
+      "/images/projects/real/wabu-07-sauna.jpg",
+      "/images/projects/real/wabu-01-ceiling-demo.jpg",
+      "/images/projects/real/wabu-02-mep-duct.jpg",
+      "/images/projects/real/wabu-03-scaffolding.jpg",
+    ],
+    galleryItems: [
+      {
+        src: "/images/projects/real/wabu-01-ceiling-demo.jpg",
+        caption: "01. 시스템비계 상부 노후 수영장 천장재 철거 및 공조 덕트 정비",
+      },
+      {
+        src: "/images/projects/real/wabu-02-mep-duct.jpg",
+        caption: "02. 천장 상부 공조 덕트·보온 배관 및 전기 설비 배선 개선",
+      },
+      {
+        src: "/images/projects/real/wabu-03-scaffolding.jpg",
+        caption: "03. 수영장 수조 전면 시스템비계 설치 및 천장 마감 시공",
+      },
+      {
+        src: "/images/projects/real/wabu-04-pool-after-1.jpg",
+        caption: "04. 준공 · 입체 격자형 수영장 천장재 및 조명 교체 완료 전경",
+      },
+      {
+        src: "/images/projects/real/wabu-05-pool-after-2.jpg",
+        caption: "05. 준공 · 유아풀·메인풀 정면 뷰 및 수영장 공간 마감 완료",
+      },
+      {
+        src: "/images/projects/real/wabu-06-pool-deck.jpg",
+        caption: "06. 준공 · 메인풀 수조 타일·데크 및 배수 트렌치 정비 완료",
+      },
+      {
+        src: "/images/projects/real/wabu-07-sauna.jpg",
+        caption: "07. 준공 · 부대시설 체온유지실(사우나) 목재 벤치 및 안전가드 보수",
+      },
+    ],
+    summary:
+      "다습한 실내수영장 환경으로 노후화된 와부체육문화센터 수영장의 천장재와 상부 공조설비·덕트를 전면 교체하고, 수조·데크 및 체온유지실(사우나)까지 정비한 공공체육시설 리모델링 공사. 시스템비계 가설부터 철거·공조설비·마감 준공까지 전 과정을 현장 감독했습니다.",
+    beforeNote:
+      "실내수영장 특유의 고온다습·염소 가스 환경으로 인한 천장 결로 및 부식 위험을 근본적으로 해소해야 했으며, 넓은 수조 상부에 전면 시스템비계를 안전하게 설치하고 상부 공조 덕트·배관·전기 간섭을 정밀하게 조율하는 것이 핵심 과제였습니다.",
+    afterNote:
+      "노후 천장재 철거 후 상부 공조 덕트 보온과 행거 지지 구조를 전면 보강하고, 내습·결로 저감 성능이 우수한 입체 격자형 천장재와 고효율 조명을 적용했습니다. 체온유지실 목재 벤치·안전가드 보수까지 마무리해 시민들이 안전하고 쾌적하게 이용하는 수영장으로 재탄생시켰습니다.",
+  },
 ];
 
 export function getProjectBySlug(slug: string): Project | undefined {
